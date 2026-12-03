@@ -5,3 +5,4 @@ server/prisma/dev.db-journal
 server/.env
 server/uploads/*
 !server/uploads/.gitkeep
+catalog.json
