@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  ARTISAN
+  ADMIN
+}
+
+enum ArtisanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OrderStatus {
+  PLACED
+  SHIPPED
+  DELIVERED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum OrderItemType {
+  PRODUCT
+  COURSE
+  KIT
+  COURSE_KIT_BUNDLE
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  name         String
+  email        String           @unique
+  passwordHash String
+  role         Role             @default(BUYER)
+  createdAt    DateTime         @default(now())
+  artisan      ArtisanProfile?
+  orders       Order[]
+  enrollments  Enrollment[]
+  reviews      Review[]
+}
+
+model ArtisanProfile {
+  id          Int           @id @default(autoincrement())
+  userId      Int           @unique
+  displayName String
+  village     String
+  region      String
+  story       String
+  status      ArtisanStatus @default(PENDING)
+  commission  Float         @default(0.10)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products    Product[]
+  courses     Course[]
+  kits        Kit[]
+}
+
+model ArtForm {
+  id             Int       @id @default(autoincrement())
+  slug           String    @unique
+  name           String
+  stateRegion    String
+  history        String
+  motifs         String
+  symbolism      String
+  processSteps   String
+  galleryPaths   String
+  products       Product[]
+  courses        Course[]
+  kits           Kit[]
+}
+
+model Product {
+  id          Int            @id @default(autoincrement())
+  artisanId   Int
+  artFormId   Int
+  title       String
+  description String
+  price       Float
+  stock       Int            @default(1)
+  imagePaths  String
+  createdAt   DateTime       @default(now())
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id])
+  artForm     ArtForm        @relation(fields: [artFormId], references: [id])
+  orderItems  OrderItem[]
+  reviews     Review[]
+}
+
+model Course {
+  id          Int            @id @default(autoincrement())
+  artisanId   Int
+  artFormId   Int
+  title       String
+  description String
+  price       Float
+  coverPath   String
+  createdAt   DateTime       @default(now())
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id])
+  artForm     ArtForm        @relation(fields: [artFormId], references: [id])
+  lessons     Lesson[]
+  enrollments Enrollment[]
+  courseKits  CourseKit[]
+  orderItems  OrderItem[]
+}
+
+model Lesson {
+  id        Int        @id @default(autoincrement())
+  courseId  Int
+  title     String
+  videoUrl  String
+  position  Int
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress  LessonProgress[]
+}
+
+model Enrollment {
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  paid       Boolean          @default(false)
+  enrolledAt DateTime         @default(now())
+  user       User             @relation(fields: [userId], references: [id])
+  course     Course           @relation(fields: [courseId], references: [id])
+  progress   LessonProgress[]
+
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id           Int       @id @default(autoincrement())
+  enrollmentId Int
+  lessonId     Int
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+}
+
+model Kit {
+  id          Int            @id @default(autoincrement())
+  artisanId   Int
+  artFormId   Int
+  title       String
+  description String
+  materials   String
+  price       Float
+  stock       Int            @default(1)
+  imagePath   String
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id])
+  artForm     ArtForm        @relation(fields: [artFormId], references: [id])
+  courseKits  CourseKit[]
+  orderItems  OrderItem[]
+}
+
+model CourseKit {
+  id       Int    @id @default(autoincrement())
+  courseId Int
+  kitId    Int
+  discount Float  @default(0.10)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kit      Kit    @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, kitId])
+}
+
+model Order {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  status        OrderStatus   @default(PLACED)
+  paymentStatus PaymentStatus @default(PENDING)
+  total         Float
+  createdAt     DateTime      @default(now())
+  paidAt        DateTime?
+  user          User          @relation(fields: [userId], references: [id])
+  items         OrderItem[]
+}
+
+// Item IDs point to one catalog type; nullable relations keep this Prisma-friendly.
+model OrderItem {
+  id                  Int           @id @default(autoincrement())
+  orderId             Int
+  type                OrderItemType
+  productId           Int?
+  courseId            Int?
+  kitId               Int?
+  titleSnapshot       String
+  quantity            Int           @default(1)
+  unitPrice           Float
+  artisanCommissionRate Float        @default(0.10)
+  artisanEarning      Float
+  order               Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product             Product?      @relation(fields: [productId], references: [id])
+  course              Course?       @relation(fields: [courseId], references: [id])
+  kit                 Kit?          @relation(fields: [kitId], references: [id])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
