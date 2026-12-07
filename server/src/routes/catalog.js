@@ -2,6 +2,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const { requireAuth, allowRoles } = require('../middleware/auth');
 const { text, positiveNumber } = require('../lib/validation');
+const { uploadProductImage, validateProductImage, removeProductImage } = require('../middleware/productUpload');
 
 const router = express.Router();
 
@@ -44,29 +45,53 @@ router.get('/products/:id', async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-router.post('/products', requireAuth, allowRoles('ARTISAN'), async (req, res, next) => {
+async function loadApprovedArtisan(req, res, next) {
   try {
     const profile = await prisma.artisanProfile.findUnique({ where: { userId: req.user.id } });
     if (!profile || profile.status !== 'APPROVED') return res.status(403).json({ error: 'Your artisan profile must be approved before listing products.' });
+    req.artisanProfile = profile;
+    return next();
+  } catch (error) { return next(error); }
+}
+
+async function loadOwnedProduct(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const product = await prisma.product.findUnique({ where: { id } });
+    if (!product || product.artisanId !== req.artisanProfile.id) return res.status(404).json({ error: 'Product not found.' });
+    req.ownedProduct = product;
+    return next();
+  } catch (error) { return next(error); }
+}
+
+router.post('/products', requireAuth, allowRoles('ARTISAN'), loadApprovedArtisan, uploadProductImage, validateProductImage, async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Choose an image for this product.' });
     const title = text(req.body.title, 120); const description = text(req.body.description, 2000);
     const price = positiveNumber(req.body.price); const stock = Number(req.body.stock);
     const artFormId = Number(req.body.artFormId);
-    if (title.length < 3 || description.length < 10 || !price || !Number.isInteger(stock) || stock < 0 || !Number.isInteger(artFormId)) return res.status(400).json({ error: 'Enter a title, description, positive price, valid stock and art form.' });
-    const product = await prisma.product.create({ data: { title, description, price, stock, artFormId, artisanId: profile.id, imagePaths: text(req.body.imagePaths, 500) || '/uploads/placeholder.jpg' } });
+    if (title.length < 3 || description.length < 10 || !price || !Number.isInteger(stock) || stock < 0 || !Number.isInteger(artFormId)) {
+      await removeProductImage(req.file);
+      return res.status(400).json({ error: 'Enter a title, description, positive price, valid stock and art form.' });
+    }
+    const artForm = await prisma.artForm.findUnique({ where: { id: artFormId } });
+    if (!artForm) { await removeProductImage(req.file); return res.status(400).json({ error: 'Choose a valid art form.' }); }
+    const product = await prisma.product.create({ data: { title, description, price, stock, artFormId, artisanId: req.artisanProfile.id, imagePaths: req.file.localPath } });
     return res.status(201).json(product);
-  } catch (error) { return next(error); }
+  } catch (error) { await removeProductImage(req.file); return next(error); }
 });
 
-router.put('/products/:id', requireAuth, allowRoles('ARTISAN'), async (req, res, next) => {
+router.put('/products/:id', requireAuth, allowRoles('ARTISAN'), loadApprovedArtisan, loadOwnedProduct, uploadProductImage, validateProductImage, async (req, res, next) => {
   try {
-    const profile = await prisma.artisanProfile.findUnique({ where: { userId: req.user.id } });
-    const id = Number(req.params.id); const existing = await prisma.product.findUnique({ where: { id } });
-    if (!existing || !profile || existing.artisanId !== profile.id) return res.status(404).json({ error: 'Product not found.' });
     const title = text(req.body.title, 120); const description = text(req.body.description, 2000);
     const price = positiveNumber(req.body.price); const stock = Number(req.body.stock);
-    if (title.length < 3 || description.length < 10 || !price || !Number.isInteger(stock) || stock < 0) return res.status(400).json({ error: 'Enter a title, description, positive price and valid stock.' });
-    return res.json(await prisma.product.update({ where: { id }, data: { title, description, price, stock } }));
-  } catch (error) { return next(error); }
+    if (title.length < 3 || description.length < 10 || !price || !Number.isInteger(stock) || stock < 0) {
+      await removeProductImage(req.file);
+      return res.status(400).json({ error: 'Enter a title, description, positive price and valid stock.' });
+    }
+    const data = { title, description, price, stock, ...(req.file ? { imagePaths: req.file.localPath } : {}) };
+    return res.json(await prisma.product.update({ where: { id: req.ownedProduct.id }, data }));
+  } catch (error) { await removeProductImage(req.file); return next(error); }
 });
 
 router.get('/artisans/:id', async (req, res, next) => {

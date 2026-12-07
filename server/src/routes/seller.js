@@ -9,13 +9,18 @@ router.use(requireAuth, allowRoles('ARTISAN'));
 async function getProfile(userId) { return prisma.artisanProfile.findUnique({ where: { userId } }); }
 function validArtisan(profile, res) {
   if (!profile) { res.status(404).json({ error: 'Artisan profile not found.' }); return false; }
-  if (profile.status !== 'APPROVED') { res.status(403).json({ error: 'Your profile is waiting for admin approval.' }); return false; }
+  if (profile.status !== 'APPROVED') {
+    const message = profile.status === 'REJECTED'
+      ? 'Your application was rejected. Edit your profile and resubmit before listing items.'
+      : 'Your profile is under review. Listings are available after approval.';
+    res.status(403).json({ error: message }); return false;
+  }
   return true;
 }
 
 router.get('/dashboard', async (req, res, next) => {
   try {
-    const profile = await getProfile(req.user.id);
+    const profile = await prisma.artisanProfile.findUnique({ where: { userId: req.user.id }, include: { artForm: true } });
     if (!profile) return res.status(404).json({ error: 'Artisan profile not found.' });
     const [products, courses, kits, items] = await Promise.all([
       prisma.product.findMany({ where: { artisanId: profile.id }, include: { artForm: true } }),
@@ -32,10 +37,18 @@ router.put('/profile', async (req, res, next) => {
   try {
     const profile = await getProfile(req.user.id);
     if (!profile) return res.status(404).json({ error: 'Artisan profile not found.' });
+    if (profile.status === 'PENDING' && profile.submittedAt) return res.status(403).json({ error: 'Your submitted profile is read-only while it is under review.' });
     const displayName = text(req.body.displayName, 100); const village = text(req.body.village, 100);
-    const region = text(req.body.region, 120); const story = text(req.body.story, 2000);
-    if (displayName.length < 2 || village.length < 2 || region.length < 2 || story.length < 20) return res.status(400).json({ error: 'Add a display name, village, region and a story of at least 20 characters.' });
-    return res.json(await prisma.artisanProfile.update({ where: { id: profile.id }, data: { displayName, village, region, story } }));
+    const region = text(req.body.region, 120); const bio = text(req.body.bio, 500); const story = text(req.body.story, 2000);
+    const photoPath = text(req.body.photoPath, 500) || null; const artFormId = Number(req.body.artFormId);
+    if (displayName.length < 2 || village.length < 2 || region.length < 2 || bio.length < 10 || story.length < 20 || !Number.isInteger(artFormId)) return res.status(400).json({ error: 'Add a display name, village/state, art form, bio and a story of at least 20 characters.' });
+    if (!await prisma.artForm.findUnique({ where: { id: artFormId } })) return res.status(400).json({ error: 'Choose one of the listed art forms.' });
+    const isResubmission = profile.status === 'REJECTED';
+    const updated = await prisma.artisanProfile.update({ where: { id: profile.id }, data: {
+      displayName, village, region, bio, story, photoPath, artFormId,
+      ...(profile.status === 'APPROVED' ? {} : { status: 'PENDING', submittedAt: new Date(), rejectionReason: null }),
+    }, include: { artForm: true } });
+    return res.json({ ...updated, resubmitted: isResubmission || profile.status === 'PENDING' });
   } catch (error) { return next(error); }
 });
 

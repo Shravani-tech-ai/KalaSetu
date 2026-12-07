@@ -38,10 +38,12 @@ All seeded accounts use password `KalaSetu123!`:
 | Role | Email |
 | --- | --- |
 | Buyer and learner | `learner@kalasetu.in` |
-| Artisan | `sita@kalasetu.in` |
+| Approved artisan | `sita@kalasetu.in` |
+| Pending artisan | `ramesh@kalasetu.in` |
+| Rejected artisan | `lakshmi@kalasetu.in` |
 | Admin | `admin@kalasetu.in` |
 
-Other artisan accounts: `ramesh@kalasetu.in` and `lakshmi@kalasetu.in`.
+All three artisan accounts can be used to try the profile review states.
 
 ## Try the main flows
 
@@ -60,7 +62,7 @@ Other artisan accounts: `ramesh@kalasetu.in` and `lakshmi@kalasetu.in`.
 - `server/src/lib/` — shared Prisma client and small validation helpers.
 - `server/prisma/schema.prisma` — marketplace data model; SQLite is the local provider.
 - `server/prisma/seed.js` — repeatable demo data and credentials.
-- `server/uploads/` — local image paths can be served from `/uploads`. Add image files here when ready.
+- `server/uploads/` — locally stored Commons images for the art-form and product catalog are served from `/uploads`. Vite proxies `/uploads` to the API server during local development.
 
 ## API reference
 
@@ -100,8 +102,12 @@ All endpoints are prefixed with `/api`. Protected routes expect `Authorization: 
 ### Admin
 
 - `GET /admin/artisans/pending`
-- `POST /admin/artisans/:id/approve` — body `{ "approved": true }`; false declines the application.
+- `POST /admin/artisans/:id/approve` — approve with `{ "approved": true }`; reject with `{ "approved": false, "rejectionReason": "..." }`.
 - `GET /admin/orders`
+
+## Artisan profile review
+
+New artisan signups begin with an editable profile that has not yet been submitted. Saving it records `submittedAt` and moves the profile to `PENDING`. Submitted profiles are read-only until an admin decides. A rejection includes a reason; the artisan can edit and resubmit, which clears the reason and starts review again. Product, course and kit creation is blocked until approval on both the dashboard and API.
 
 ## MVP notes
 
@@ -109,5 +115,6 @@ All endpoints are prefixed with `/api`. Protected routes expect `Authorization: 
 - Bundle checkout applies the linked discount and splits the discounted amount between the course and kit seller lines.
 - Mock checkout marks orders paid immediately. `server/src/routes/orders.js` keeps payment behind a small service function for a future Razorpay adapter.
 - The Hindi toggle translates navigation and a few key labels; most informational content remains English.
-- Seed videos use a demonstration YouTube embed URL. Art images are local path placeholders, so place matching files in `server/uploads/` or replace the paths with your own images.
+- Seed videos use a demonstration YouTube embed URL. Art-form and sample product images are stored in `server/uploads/seed/`; their sources and licenses are listed in [`IMAGE_CREDITS.md`](IMAGE_CREDITS.md) and linked from the site footer.
+- Approved artisans can upload JPG, PNG or WebP product images up to 5 MB. New files are stored in `server/uploads/products/` and saved as local `/uploads/products/...` paths.
 - The Prisma data model is written to make a future PostgreSQL provider change straightforward; update the datasource and connection string when moving databases.

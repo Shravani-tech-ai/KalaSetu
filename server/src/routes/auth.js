@@ -25,7 +25,7 @@ router.post('/register', async (req, res, next) => {
     const user = await prisma.user.create({
       data: {
         name, email, passwordHash, role,
-        ...(role === 'ARTISAN' ? { artisan: { create: { displayName: name, village: 'Village to be added', region: 'India', story: 'Artisan story to be added after sign-up.' } } } : {}),
+        ...(role === 'ARTISAN' ? { artisan: { create: { displayName: name, village: 'Village to be added', region: 'India', bio: 'Introduce your craft and community.', story: 'Add your story and the traditions you carry forward.' } } } : {}),
       },
     });
     return res.status(201).json({ token: makeToken(user), user: { id: user.id, name: user.name, email: user.email, role: user.role, artisanStatus: role === 'ARTISAN' ? 'PENDING' : null } });

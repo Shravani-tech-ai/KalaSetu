@@ -74,3 +74,83 @@ Chronological record of the KalaSetu MVP planning, implementation, debugging, an
   * `EVIDENCE.md` — recorded the diagnosis, sync commit, and successful push.
   * Git metadata — committed `8a631bc` and pushed local `main` to `origin/main`.
 * **Verification / Outcome:** Push created the previously missing GitHub `main` branch. GitHub branch search now returns `main`, and local status shows `main...origin/main`; only the unrelated generated `.sf` catalog timestamp/generation change remains unstaged.
+
+---
+### [2026-12-04 12:13] — [SDLC Stage: Implementation]
+* **Task / Goal:** Improve artisan profile submission, review, rejection, resubmission, admin review, and sample-state coverage as KalaSetu Part 1.
+* **Model & Reasoning Effort:** [FILL IN]
+* **Key Prompt / Instruction:** `Start with Part 1. When it is done, summarize the changes and wait for me to say "next" before starting Part 2.`
+* **Actions Taken & Files Modified:**
+  * `server/prisma/schema.prisma`, `server/prisma/migrations/20261204064122_artisan_review_state/migration.sql` — changed artisan status to a string and added submission/rejection/profile-summary fields and art-form relation.
+  * `server/src/routes/seller.js`, `server/src/routes/admin.js`, `server/src/routes/catalog.js`, `server/src/routes/auth.js` — implemented profile submit/resubmit, required rejection reasons, submitted-only review queue, and approval checks for product editing and new listings.
+  * `server/prisma/seed.js` — seeded approved, pending and rejected artisan profiles with review metadata.
+  * `client/src/App.jsx`, `client/src/styles.css` — added review banners, a progress stepper, read-only submitted profile summaries, resubmission UI, disabled seller actions, and admin review controls.
+  * `README.md` — listed demo logins by artisan review state and documented the review flow.
+* **Verification / Outcome:** Vite production build, Prisma schema validation and Node syntax checks passed. A create-only migration was generated. Prisma Client generation repeatedly failed with Windows `EPERM` while renaming `query_engine-windows.dll.node`, including an elevated retry; therefore the migration has not been applied and the local database has not yet been reseeded. Part 2 has not been started.
+
+---
+### [2026-12-04 12:15] — [SDLC Stage: Testing]
+* **Task / Goal:** Confirm the artisan review migration state and recheck the Part 1 client and server changes.
+* **Model & Reasoning Effort:** [FILL IN]
+* **Key Prompt / Instruction:** `after each part tell me which files changed and how to test it`
+* **Actions Taken & Files Modified:**
+  * No application files changed — ran the frontend production build, Prisma validation/status commands and Node syntax checks.
+* **Verification / Outcome:** Frontend build, Prisma validation and server JavaScript syntax checks passed. `prisma migrate status` confirms `20261204064122_artisan_review_state` is pending. Client generation still fails on the query-engine DLL rename, so migration/seeding must be run after that lock is cleared.
+
+---
+### [2026-12-04 12:42] — [SDLC Stage: Implementation]
+* **Task / Goal:** Replace the art-form and seeded product placeholders with locally stored, freely licensed folk-art images and source credits.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `the placeholders for art forms and products, i want to replace it with actual images, can you search the net and get images related to id, and add those?`
+* **Actions Taken & Files Modified:**
+  * `server/uploads/seed/` — downloaded 12 optimized Commons thumbnails spanning Madhubani, Warli, Pattachitra and Bidriware.
+  * `server/prisma/seed.js` — set local gallery paths and assign art-form images to the sample product listings on both create and update.
+  * `client/src/App.jsx`, `client/src/styles.css` — render local images on art-form cards, galleries, product cards/details and cart, with lazy loading, meaningful alt text, styling and warm fallback.
+  * `IMAGE_CREDITS.md`, `client/public/IMAGE_CREDITS.md`, `README.md` — recorded image authors, source pages and licenses; linked credits in the footer and documented local assets.
+  * `EVIDENCE.md` — appended this task record.
+* **Verification / Outcome:** `npm run db:seed` completed successfully and refreshed seeded image paths; `npm run build --workspace client` passed. Representative local images were visually inspected. Images are served from `/uploads/seed/` and do not require third-party requests at runtime.
+
+---
+### [2026-12-04 12:43] — [SDLC Stage: Refactoring]
+* **Task / Goal:** Ensure the downloaded sample images are included in Git tracking while keeping other upload files ignored.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `the placeholders for art forms and products, i want to replace it with actual images, can you search the net and get images related to id, and add those?`
+* **Actions Taken & Files Modified:**
+  * `.gitignore` — allowed only `.jpg` assets under `server/uploads/seed/` while preserving existing upload ignores.
+  * `EVIDENCE.md` — appended this repository-tracking detail.
+* **Verification / Outcome:** Confirmed the 12 downloaded images are no longer ignored by Git and will be included in normal commits/pushes.
+
+---
+### [2026-12-04 12:47] — [SDLC Stage: Debugging]
+* **Task / Goal:** Fix the local image requests that were reaching the Vite frontend instead of Express static file serving.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `but i am not able to see any images`
+* **Actions Taken & Files Modified:**
+  * `client/vite.config.js` — added a development proxy for `/uploads` targeting the configured API host.
+  * `README.md` — documented the local image proxy behavior.
+  * `EVIDENCE.md` — appended this debugging result.
+* **Verification / Outcome:** Confirmed image files exist and API paths use port 4000 while Vite is on port 5173; the proxy now routes image requests to Express. Localhost socket probing is blocked in the current sandbox, so a browser-visible check still requires restarting the local dev server.
+
+---
+### [2026-12-04 12:49] — [SDLC Stage: Testing]
+* **Task / Goal:** Verify the Express static image route and the Vite development proxy after fixing the image URL mismatch.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `but i am not able to see any images`
+* **Actions Taken & Files Modified:**
+  * No application files changed — issued read-only HTTP HEAD requests to the local API and Vite servers.
+  * `EVIDENCE.md` — appended the successful route verification.
+* **Verification / Outcome:** Express returned HTTP 200 for a seeded image; Vite returned HTTP 200 with `image/jpeg` through `/uploads`, confirming the development proxy works.
+
+---
+### [2026-12-04 14:48] — [SDLC Stage: Implementation]
+* **Task / Goal:** Add product image selection, preview, local upload, and image replacement to the artisan seller dashboard.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `when as an artisan I am adding product, there is no option to add image of the product, develop that`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx`, `client/src/services/api.js`, `client/src/styles.css` — added required image selection on new products, preview, optional replacement when editing, and multipart form submission.
+  * `server/src/middleware/productUpload.js` — added local randomized filenames, 5 MB size limit, JPG/PNG/WebP MIME and signature checks, and friendly upload errors.
+  * `server/src/routes/catalog.js` — protected product upload/update routes, require an image when creating a listing, and persist its local path.
+  * `server/package.json`, `package-lock.json` — added Multer for multipart file uploads.
+  * `README.md` — documented accepted image formats, size limit, and storage path.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Frontend production build passed; Node syntax checks passed for the upload middleware and catalog routes. The selected image preview uses a temporary browser URL; uploaded files are served locally from `/uploads/products/`.

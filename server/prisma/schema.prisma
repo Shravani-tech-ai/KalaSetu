@@ -13,12 +13,6 @@ enum Role {
   ADMIN
 }
 
-enum ArtisanStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
 enum OrderStatus {
   PLACED
   SHIPPED
@@ -39,12 +33,12 @@ enum OrderItemType {
 }
 
 model User {
-  id           Int              @id @default(autoincrement())
+  id           Int             @id @default(autoincrement())
   name         String
-  email        String           @unique
+  email        String          @unique
   passwordHash String
-  role         Role             @default(BUYER)
-  createdAt    DateTime         @default(now())
+  role         Role            @default(BUYER)
+  createdAt    DateTime        @default(now())
   artisan      ArtisanProfile?
   orders       Order[]
   enrollments  Enrollment[]
@@ -52,33 +46,40 @@ model User {
 }
 
 model ArtisanProfile {
-  id          Int           @id @default(autoincrement())
-  userId      Int           @unique
-  displayName String
-  village     String
-  region      String
-  story       String
-  status      ArtisanStatus @default(PENDING)
-  commission  Float         @default(0.10)
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  products    Product[]
-  courses     Course[]
-  kits        Kit[]
+  id              Int       @id @default(autoincrement())
+  userId          Int       @unique
+  displayName     String
+  village         String
+  region          String
+  bio             String?
+  story           String
+  photoPath       String?
+  artFormId       Int?
+  status          String    @default("PENDING")
+  submittedAt     DateTime?
+  rejectionReason String?
+  commission      Float     @default(0.10)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artForm         ArtForm?  @relation(fields: [artFormId], references: [id])
+  products        Product[]
+  courses         Course[]
+  kits            Kit[]
 }
 
 model ArtForm {
-  id             Int       @id @default(autoincrement())
-  slug           String    @unique
-  name           String
-  stateRegion    String
-  history        String
-  motifs         String
-  symbolism      String
-  processSteps   String
-  galleryPaths   String
-  products       Product[]
-  courses        Course[]
-  kits           Kit[]
+  id              Int              @id @default(autoincrement())
+  slug            String           @unique
+  name            String
+  stateRegion     String
+  history         String
+  motifs          String
+  symbolism       String
+  processSteps    String
+  galleryPaths    String
+  products        Product[]
+  courses         Course[]
+  kits            Kit[]
+  artisanProfiles ArtisanProfile[]
 }
 
 model Product {
@@ -115,13 +116,13 @@ model Course {
 }
 
 model Lesson {
-  id        Int        @id @default(autoincrement())
-  courseId  Int
-  title     String
-  videoUrl  String
-  position  Int
-  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  progress  LessonProgress[]
+  id       Int              @id @default(autoincrement())
+  courseId Int
+  title    String
+  videoUrl String
+  position Int
+  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
 }
 
 model Enrollment {
@@ -138,10 +139,10 @@ model Enrollment {
 }
 
 model LessonProgress {
-  id           Int       @id @default(autoincrement())
+  id           Int        @id @default(autoincrement())
   enrollmentId Int
   lessonId     Int
-  completed    Boolean   @default(false)
+  completed    Boolean    @default(false)
   completedAt  DateTime?
   enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
@@ -190,21 +191,21 @@ model Order {
 
 // Item IDs point to one catalog type; nullable relations keep this Prisma-friendly.
 model OrderItem {
-  id                  Int           @id @default(autoincrement())
-  orderId             Int
-  type                OrderItemType
-  productId           Int?
-  courseId            Int?
-  kitId               Int?
-  titleSnapshot       String
-  quantity            Int           @default(1)
-  unitPrice           Float
-  artisanCommissionRate Float        @default(0.10)
-  artisanEarning      Float
-  order               Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product             Product?      @relation(fields: [productId], references: [id])
-  course              Course?       @relation(fields: [courseId], references: [id])
-  kit                 Kit?          @relation(fields: [kitId], references: [id])
+  id                    Int           @id @default(autoincrement())
+  orderId               Int
+  type                  OrderItemType
+  productId             Int?
+  courseId              Int?
+  kitId                 Int?
+  titleSnapshot         String
+  quantity              Int           @default(1)
+  unitPrice             Float
+  artisanCommissionRate Float         @default(0.10)
+  artisanEarning        Float
+  order                 Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product               Product?      @relation(fields: [productId], references: [id])
+  course                Course?       @relation(fields: [courseId], references: [id])
+  kit                   Kit?          @relation(fields: [kitId], references: [id])
 }
 
 model Review {
