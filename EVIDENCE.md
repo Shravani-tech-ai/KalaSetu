@@ -174,3 +174,14 @@ Chronological record of the KalaSetu MVP planning, implementation, debugging, an
   * No Git refs changed — compared the file’s base-to-local and base-to-remote histories.
   * `EVIDENCE.md` — appended this correction to the previous diagnosis.
 * **Verification / Outcome:** Confirmed local `5c21598` changed the generated catalog file while remote `eeae3cb` deleted it. After discarding the current unstaged timestamp update, Sync will still need the delete/modify conflict resolved in favor of the remote deletion.
+
+---
+### [2026-12-07 12:02] — [SDLC Stage: Implementation]
+* **Task / Goal:** Add an art-form-specific making video that starts when a visitor opens the Story & process tab.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `inside story and process, I also want a video that showcases how it is made or anything related to it in video form. whenver I land on that the video should play. look for any avialble videos related that art form and show that`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx` — mapped a related YouTube video to each of Madhubani, Warli, Pattachitra and Bidriware; embedded it on the Story & process tab with muted autoplay and a direct watch link.
+  * `client/src/styles.css` — added responsive video frame and section styling.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Client production build passed. Videos render only while the Story & process tab is active, so revisiting the tab reloads the autoplay request; playback starts muted to satisfy common browser autoplay rules.

@@ -8,9 +8,26 @@ const CartContext = createContext(null);
 const useCart = () => useContext(CartContext);
 const artGlyphs = { madhubani: '✿', warli: '◉', pattachitra: '❋', bidri: '✧' };
 const artColors = { madhubani: 'from-orange-100 to-rose-200', warli: 'from-amber-100 to-stone-300', pattachitra: 'from-red-100 to-yellow-200', bidri: 'from-slate-200 to-indigo-200' };
+const artVideos = {
+  madhubani: { id: 'poMQGbiyR1c', title: 'Madhubani Painting for Beginners: Step-by-Step Tutorial' },
+  warli: { id: 'lYDtAqcP9IY', title: 'Warli Painting on Canvas: Beginner-Friendly Tutorial' },
+  pattachitra: { id: 'L1FvM9J74TM', title: 'The Hands Behind Jagannath: Pattachitra and the Artisans of Puri' },
+  bidri: { id: 'GhSWqu-UZxg', title: 'How Bidriware Is Made: Silver Inlay and Bidar Fort Soil' },
+};
 
 function ArtMark({ slug = 'madhubani', large = false }) {
   return <div className={`art-mark bg-gradient-to-br ${artColors[slug] || artColors.madhubani} ${large ? 'h-52 text-8xl' : 'h-36 text-6xl'}`}><span>{artGlyphs[slug] || '✿'}</span></div>;
+}
+
+function ArtProcessVideo({ slug }) {
+  const video = artVideos[slug];
+  if (!video) return null;
+  const watchUrl = `https://www.youtube.com/watch?v=${video.id}`;
+  return <section className="art-process-video" aria-label={`${slug} making video`}>
+    <div className="section-heading"><div><p className="eyebrow">Watch the craft</p><h2>{video.title}</h2></div><a className="text-link" href={watchUrl} target="_blank" rel="noreferrer">Open on YouTube ↗</a></div>
+    <div className="video-frame"><iframe key={slug} src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&mute=1&playsinline=1&rel=0`} title={video.title} loading="eager" allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>
+    <p className="muted small">The video starts muted when you open this tab. Use the player controls to turn on sound.</p>
+  </section>;
 }
 
 // Local artwork is served by Express from /uploads. If a file is missing,
@@ -106,7 +123,7 @@ function ArtFormPage() {
   if (busy) return <Loading />;
   if (error) return <main className="page-wrap"><DataError error={error} /></main>;
   return <main><section className="art-hero page-wrap"><ArtworkImage src={form.galleryPaths?.[0]} alt={`${form.name} folk artwork`} slug={form.slug} large /><div><p className="eyebrow">Art form · {form.stateRegion}</p><h1>{form.name}</h1><p>{form.history}</p></div></section><section className="page-wrap"><div className="tabs"><button className={tab === 'story' ? 'active' : ''} onClick={() => setTab('story')}>Story & process</button><button className={tab === 'shop' ? 'active' : ''} onClick={() => setTab('shop')}>Shop ({form.products.length})</button><button className={tab === 'learn' ? 'active' : ''} onClick={() => setTab('learn')}>Learn ({form.courses.length})</button></div>
-    {tab === 'story' && <div className="story-grid"><article className="content-panel"><h2>Motifs and meaning</h2><p>{form.motifs}</p><h3>Symbolism</h3><p>{form.symbolism}</p><h3>How it is made</h3><ol className="steps">{form.processSteps.split(';').map((step, index) => <li key={step}><span>{index + 1}</span>{step.trim()}</li>)}</ol></article><div><p className="eyebrow">A closer look</p><div className="gallery-grid">{form.galleryPaths.map((src, i) => <ArtworkImage key={src} src={src} alt={`${form.name} folk artwork, gallery image ${i + 1}`} slug={form.slug} />)}</div><Notice>Each artwork carries the maker's own interpretation of this tradition.</Notice></div></div>}
+    {tab === 'story' && <div className="story-content"><div className="story-grid"><article className="content-panel"><h2>Motifs and meaning</h2><p>{form.motifs}</p><h3>Symbolism</h3><p>{form.symbolism}</p><h3>How it is made</h3><ol className="steps">{form.processSteps.split(';').map((step, index) => <li key={step}><span>{index + 1}</span>{step.trim()}</li>)}</ol></article><div><p className="eyebrow">A closer look</p><div className="gallery-grid">{form.galleryPaths.map((src, i) => <ArtworkImage key={src} src={src} alt={`${form.name} folk artwork, gallery image ${i + 1}`} slug={form.slug} />)}</div><Notice>Each artwork carries the maker's own interpretation of this tradition.</Notice></div></div><ArtProcessVideo slug={form.slug} /></div>}
     {tab === 'shop' && <div className="product-grid">{form.products.map((p) => <ProductCard product={p} key={p.id} />)}</div>}
     {tab === 'learn' && <div className="product-grid">{form.courses.map((c) => <CourseCard course={c} key={c.id} />)}</div>}
   </section></main>;
