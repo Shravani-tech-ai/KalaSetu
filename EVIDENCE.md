@@ -154,3 +154,23 @@ Chronological record of the KalaSetu MVP planning, implementation, debugging, an
   * `README.md` — documented accepted image formats, size limit, and storage path.
   * `EVIDENCE.md` — appended this implementation record.
 * **Verification / Outcome:** Frontend production build passed; Node syntax checks passed for the upload middleware and catalog routes. The selected image preview uses a temporary browser URL; uploaded files are served locally from `/uploads/products/`.
+
+---
+### [2026-12-07 11:29] — [SDLC Stage: Debugging]
+* **Task / Goal:** Diagnose the remaining Git sync change and explain how to resolve it through the desktop UI.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `one file even after i commit all changes 1 file still remains, and i am not able to sync using clicks. tell me how to fix it`
+* **Actions Taken & Files Modified:**
+  * No Git refs or source files changed — inspected branch status, commit graph and the remaining file diff.
+  * `EVIDENCE.md` — appended this diagnosis record.
+* **Verification / Outcome:** `main` is one commit ahead and one behind `origin/main`. The remaining `.sf/.../catalog.json` change only updates generated `writtenAt` and `generation` values; the incoming remote commit deletes that generated metadata directory. Discarding that generated local change should let the desktop Sync operation reconcile the branches without a content conflict.
+
+---
+### [2026-12-07 11:30] — [SDLC Stage: Debugging]
+* **Task / Goal:** Confirm whether the local and remote commits also conflict on the generated catalog file.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `tell me how to fix it`
+* **Actions Taken & Files Modified:**
+  * No Git refs changed — compared the file’s base-to-local and base-to-remote histories.
+  * `EVIDENCE.md` — appended this correction to the previous diagnosis.
+* **Verification / Outcome:** Confirmed local `5c21598` changed the generated catalog file while remote `eeae3cb` deleted it. After discarding the current unstaged timestamp update, Sync will still need the delete/modify conflict resolved in favor of the remote deletion.
