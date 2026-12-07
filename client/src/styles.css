@@ -285,3 +285,48 @@ textarea { min-height: 90px; resize: vertical; }
   .footer { flex-direction: column; align-items: start; padding: 25px 20px; }
   .footer > p { margin-top: 4px; }
 }
+.preview-banner { padding: 9px 20px; background: #f3e7c7; color: #493322; text-align: center; font-size: .9rem; }
+.preview-banner a { color: #9b452d; font-weight: 700; margin-left: 5px; }
+.portal-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 28px; max-width: 1360px; margin: 0 auto; padding: 28px 30px 50px; }
+.portal-sidebar { align-self: start; position: sticky; top: 18px; display: flex; flex-direction: column; gap: 4px; padding: 18px 12px; background: #fbf6ed; border: 1px solid #eadfcd; border-radius: 16px; }
+.portal-sidebar .eyebrow { padding: 0 11px; margin-bottom: 9px; }
+.portal-sidebar a { padding: 10px 11px; color: #544735; border-radius: 9px; font-size: .95rem; }
+.portal-sidebar a:hover, .portal-sidebar a.active { background: #ead6bd; color: #7f3424; }
+.portal-content { min-width: 0; }
+.portal-content > .page-wrap { max-width: none; padding: 0; }
+@media (max-width: 760px) { .portal-layout { grid-template-columns: 1fr; gap: 18px; padding: 18px 16px 35px; } .portal-sidebar { position: static; flex-direction: row; overflow-x: auto; white-space: nowrap; } .portal-sidebar .eyebrow { display: none; } .portal-sidebar a { flex: 0 0 auto; } }
+.course-admin-card { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 18px; align-items: start; }
+.course-admin-thumb .art-image, .course-admin-thumb .art-mark { width: 100%; height: 150px; border-radius: 12px; }
+.course-admin-info { min-width: 0; }
+.course-admin-info .button-row { margin-top: 14px; }
+.status-pill { display: inline-block; padding: 5px 10px; border-radius: 99px; background: #eee5d5; color: #5c4a30; font-size: .75rem; font-weight: 700; }
+.status-published { background: #dcebd8; color: #315a31; }
+.status-archived { background: #e8e6e2; color: #605c56; }
+.course-builder-details { max-width: 780px; }
+.course-lessons-builder { display: grid; gap: 18px; }
+.lesson-builder-card { display: grid; gap: 14px; padding: 18px; border: 1px solid #e5d8c4; border-radius: 13px; background: #fffdf8; }
+.lesson-builder-card[draggable="true"] { cursor: grab; }
+.lesson-preview { width: min(100%, 560px); aspect-ratio: 16/9; overflow: hidden; border-radius: 10px; background: #251e18; }
+.lesson-preview iframe, .lesson-preview video, .lesson-video { width: 100%; height: 100%; min-height: 250px; border: 0; object-fit: contain; }
+.lesson-video { display: block; max-width: 900px; height: auto; aspect-ratio: 16/9; margin: 14px 0; background: #1c1712; }
+.check-row { display: flex; align-items: center; gap: 9px; }
+.check-row input { width: auto; }
+.table-scroll { width: 100%; overflow-x: auto; }
+.student-table { width: 100%; border-collapse: collapse; background: #fffdf8; }
+.student-table th, .student-table td { padding: 12px 10px; border-bottom: 1px solid #eee4d4; text-align: left; white-space: nowrap; }
+.student-table th { color: #755138; font-size: .8rem; }
+.explore-tools { display: grid; grid-template-columns: minmax(220px,1fr) minmax(200px,1fr) minmax(250px,1.2fr); gap: 16px; align-items: start; margin: 22px 0; }
+.explore-tools label { display: grid; gap: 6px; color: #755138; font-weight: 600; }
+.explore-map { padding: 16px; border: 1px solid #eadfcd; border-radius: 14px; background: #fbf6ed; }
+.map-state-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.map-state-list .text-button, .map-state-list .small-button { padding: 6px 9px; border: 1px solid #d9c9b3; border-radius: 999px; background: #fffdf8; }
+.india-schematic { display: block; width: 170px; max-width: 100%; height: 190px; margin: 0 auto 12px; overflow: visible; }
+.india-schematic > path { fill: #f0dfc3; stroke: #9c573e; stroke-width: 3; stroke-linejoin: round; }
+.india-schematic g[role="button"] { cursor: pointer; outline: none; }
+.map-pin { fill: #ad573c; stroke: #fffdf8; stroke-width: 2; transition: r .15s ease, fill .15s ease; }
+.india-schematic g[role="button"]:hover .map-pin, .india-schematic g[role="button"]:focus .map-pin { r: 10; fill: #493f70; }
+.map-pin.selected { fill: #493f70; }
+.art-form-editor { max-width: 940px; margin: 18px auto 26px; }
+@media (max-width: 900px) { .explore-tools { grid-template-columns: 1fr 1fr; } .explore-map { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .explore-tools { grid-template-columns: 1fr; } .explore-map { grid-column: auto; } }
+@media (max-width: 700px) { .course-admin-card { grid-template-columns: 1fr; } .course-admin-thumb .art-image, .course-admin-thumb .art-mark { height: 190px; } }

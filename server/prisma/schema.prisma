@@ -43,6 +43,7 @@ model User {
   orders       Order[]
   enrollments  Enrollment[]
   reviews      Review[]
+  artFormSuggestions ArtFormSuggestion[]
 }
 
 model ArtisanProfile {
@@ -76,10 +77,32 @@ model ArtForm {
   symbolism       String
   processSteps    String
   galleryPaths    String
+  // New fields are additive so existing SQLite databases migrate without losing content.
+  states          String           @default("")
+  region          String           @default("")
+  shortDescription String          @default("")
+  materialsUsed   String           @default("")
+  heroImage       String?
+  videoUrl        String?
+  giTagStatus     String           @default("UNVERIFIED")
+  status          String           @default("PUBLISHED")
   products        Product[]
   courses         Course[]
   kits            Kit[]
   artisanProfiles ArtisanProfile[]
+}
+
+model ArtFormSuggestion {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  name        String
+  stateRegion String
+  description String
+  rationale   String
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  reviewedAt  DateTime?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Product {
@@ -106,7 +129,15 @@ model Course {
   description String
   price       Float
   coverPath   String
+  status      String         @default("DRAFT")
+  level       String         @default("Beginner")
+  language    String         @default("English")
+  thumbnailUrl String?
+  estimatedMinutes Int       @default(0)
+  whatYouWillLearn String    @default("")
+  requirements String       @default("")
   createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @default(now()) @updatedAt
   artisan     ArtisanProfile @relation(fields: [artisanId], references: [id])
   artForm     ArtForm        @relation(fields: [artFormId], references: [id])
   lessons     Lesson[]
@@ -116,13 +147,18 @@ model Course {
 }
 
 model Lesson {
-  id       Int              @id @default(autoincrement())
-  courseId Int
-  title    String
-  videoUrl String
-  position Int
-  course   Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  progress LessonProgress[]
+  id              Int              @id @default(autoincrement())
+  courseId        Int
+  title           String
+  description     String            @default("")
+  videoType       String            @default("YOUTUBE")
+  videoUrl        String
+  durationMinutes Int               @default(0)
+  position        Int
+  isFreePreview   Boolean           @default(false)
+  resourcesText   String?
+  course          Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress        LessonProgress[]
 }
 
 model Enrollment {
@@ -131,6 +167,9 @@ model Enrollment {
   courseId   Int
   paid       Boolean          @default(false)
   enrolledAt DateTime         @default(now())
+  lastAccessedAt DateTime?
+  lastLessonId Int?
+  completedAt DateTime?
   user       User             @relation(fields: [userId], references: [id])
   course     Course           @relation(fields: [courseId], references: [id])
   progress   LessonProgress[]

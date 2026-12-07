@@ -4,6 +4,13 @@ const { requireAuth, allowRoles } = require('../middleware/auth');
 
 const router = express.Router();
 const roundMoney = (amount) => Math.round(amount * 100) / 100;
+function rejectSelfPurchase(artisan, buyerId) {
+  if (artisan.userId === buyerId) {
+    const error = new Error('You cannot buy your own listing.');
+    error.status = 403;
+    throw error;
+  }
+}
 
 // The payment boundary is deliberately simple. Replace this mock with Razorpay later.
 async function mockPay(_order) { return { paid: true, provider: 'mock' }; }
@@ -20,16 +27,19 @@ async function checkout(req, res, next) {
         if (raw.type === 'PRODUCT') {
           const row = await tx.product.findUnique({ where: { id: Number(raw.id) }, include: { artisan: true } });
           if (!row || row.artisan.status !== 'APPROVED') throw new Error('A product in your cart is no longer available.');
+          rejectSelfPurchase(row.artisan, req.user.id);
           if (row.stock < quantity) throw new Error(`${row.title} does not have enough stock.`);
           lines.push({ type: 'PRODUCT', productId: row.id, title: row.title, price: row.price, quantity, artisan: row.artisan, stock: row.stock });
         } else if (raw.type === 'KIT') {
           const row = await tx.kit.findUnique({ where: { id: Number(raw.id) }, include: { artisan: true } });
           if (!row || row.artisan.status !== 'APPROVED') throw new Error('A kit in your cart is no longer available.');
+          rejectSelfPurchase(row.artisan, req.user.id);
           if (row.stock < quantity) throw new Error(`${row.title} does not have enough stock.`);
           lines.push({ type: 'KIT', kitId: row.id, title: row.title, price: row.price, quantity, artisan: row.artisan, stock: row.stock });
         } else if (raw.type === 'COURSE') {
           const row = await tx.course.findUnique({ where: { id: Number(raw.id) }, include: { artisan: true } });
-          if (!row || row.artisan.status !== 'APPROVED') throw new Error('A course in your cart is no longer available.');
+          if (!row || row.artisan.status !== 'APPROVED' || row.status !== 'PUBLISHED') throw new Error('A course in your cart is no longer available.');
+          rejectSelfPurchase(row.artisan, req.user.id);
           const existing = await tx.enrollment.findUnique({ where: { userId_courseId: { userId: req.user.id, courseId: row.id } } });
           if (existing?.paid) throw new Error(`You are already enrolled in ${row.title}.`);
           lines.push({ type: 'COURSE', courseId: row.id, title: row.title, price: row.price, quantity: 1, artisan: row.artisan });
@@ -37,7 +47,9 @@ async function checkout(req, res, next) {
           const course = await tx.course.findUnique({ where: { id: Number(raw.courseId) }, include: { artisan: true, courseKits: true } });
           const kit = await tx.kit.findUnique({ where: { id: Number(raw.kitId) }, include: { artisan: true } });
           const link = course?.courseKits.find((entry) => entry.kitId === kit?.id);
-          if (!course || !kit || !link || course.artisan.status !== 'APPROVED' || kit.artisan.status !== 'APPROVED') throw new Error('That course and kit do not have an available bundle.');
+          if (!course || !kit || !link || course.status !== 'PUBLISHED' || course.artisan.status !== 'APPROVED' || kit.artisan.status !== 'APPROVED') throw new Error('That course and kit do not have an available bundle.');
+          rejectSelfPurchase(course.artisan, req.user.id);
+          rejectSelfPurchase(kit.artisan, req.user.id);
           if (kit.stock < quantity) throw new Error(`${kit.title} does not have enough stock.`);
           const fullPrice = course.price + kit.price;
           const discountedPrice = roundMoney(fullPrice * (1 - link.discount));
@@ -72,7 +84,7 @@ async function checkout(req, res, next) {
     });
     return res.status(201).json(result);
   } catch (error) {
-    if (error.message && !error.code) return res.status(400).json({ error: error.message });
+    if (error.message && !error.code) return res.status(error.status || 400).json({ error: error.message });
     return next(error);
   }
 }
@@ -84,15 +96,15 @@ router.post('/courses/:id/enroll', requireAuth, allowRoles('BUYER'), (req, res, 
   return checkout(req, res, next);
 });
 
-router.get('/orders', requireAuth, async (req, res, next) => {
+router.get('/orders', requireAuth, allowRoles('BUYER'), async (req, res, next) => {
   try { return res.json(await prisma.order.findMany({ where: { userId: req.user.id }, include: { items: true }, orderBy: { createdAt: 'desc' } })); }
   catch (error) { return next(error); }
 });
 
-router.get('/orders/:id', requireAuth, async (req, res, next) => {
+router.get('/orders/:id', requireAuth, allowRoles('BUYER'), async (req, res, next) => {
   try {
     const order = await prisma.order.findUnique({ where: { id: Number(req.params.id) }, include: { items: true } });
-    if (!order || (order.userId !== req.user.id && req.user.role !== 'ADMIN')) return res.status(404).json({ error: 'Order not found.' });
+    if (!order || order.userId !== req.user.id) return res.status(404).json({ error: 'Order not found.' });
     return res.json(order);
   } catch (error) { return next(error); }
 });
@@ -100,7 +112,8 @@ router.get('/orders/:id', requireAuth, async (req, res, next) => {
 router.get('/learning', requireAuth, allowRoles('BUYER'), async (req, res, next) => {
   try {
     const rows = await prisma.enrollment.findMany({ where: { userId: req.user.id, paid: true }, include: { course: { include: { artisan: true, artForm: true, lessons: { orderBy: { position: 'asc' } } } }, progress: true }, orderBy: { enrolledAt: 'desc' } });
-    return res.json(rows.map((row) => ({ ...row, completedCount: row.progress.filter((item) => item.completed).length, lessonCount: row.course.lessons.length })));
+    await Promise.all(rows.map((row) => prisma.enrollment.update({ where: { id: row.id }, data: { lastAccessedAt: new Date() } })));
+    return res.json(rows.map((row) => ({ ...row, lastAccessedAt: new Date(), completedCount: row.progress.filter((item) => item.completed).length, lessonCount: row.course.lessons.length })));
   } catch (error) { return next(error); }
 });
 
@@ -111,7 +124,21 @@ router.post('/lessons/:id/progress', requireAuth, allowRoles('BUYER'), async (re
     const enrollment = await prisma.enrollment.findUnique({ where: { userId_courseId: { userId: req.user.id, courseId: lesson.courseId } } });
     if (!enrollment?.paid) return res.status(403).json({ error: 'Enroll in this course before marking lessons complete.' });
     const completed = req.body.completed !== false;
-    return res.json(await prisma.lessonProgress.upsert({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId: lesson.id } }, update: { completed, completedAt: completed ? new Date() : null }, create: { enrollmentId: enrollment.id, lessonId: lesson.id, completed, completedAt: completed ? new Date() : null } }));
+    const progress = await prisma.lessonProgress.upsert({ where: { enrollmentId_lessonId: { enrollmentId: enrollment.id, lessonId: lesson.id } }, update: { completed, completedAt: completed ? new Date() : null }, create: { enrollmentId: enrollment.id, lessonId: lesson.id, completed, completedAt: completed ? new Date() : null } });
+    const lessonCount = await prisma.lesson.count({ where: { courseId: lesson.courseId } });
+    const completedCount = await prisma.lessonProgress.count({ where: { enrollmentId: enrollment.id, completed: true } });
+    const updatedEnrollment = await prisma.enrollment.update({ where: { id: enrollment.id }, data: { lastAccessedAt: new Date(), lastLessonId: lesson.id, completedAt: lessonCount > 0 && completedCount === lessonCount ? new Date() : null } });
+    return res.json({ progress, enrollment: updatedEnrollment });
+  } catch (error) { return next(error); }
+});
+
+router.post('/lessons/:id/access', requireAuth, allowRoles('BUYER'), async (req, res, next) => {
+  try {
+    const lesson = await prisma.lesson.findUnique({ where: { id: Number(req.params.id) } });
+    if (!lesson) return res.status(404).json({ error: 'Lesson not found.' });
+    const enrollment = await prisma.enrollment.findUnique({ where: { userId_courseId: { userId: req.user.id, courseId: lesson.courseId } } });
+    if (!enrollment?.paid) return res.status(403).json({ error: 'Enroll in this course before watching lessons.' });
+    return res.json(await prisma.enrollment.update({ where: { id: enrollment.id }, data: { lastAccessedAt: new Date(), lastLessonId: lesson.id } }));
   } catch (error) { return next(error); }
 });
 

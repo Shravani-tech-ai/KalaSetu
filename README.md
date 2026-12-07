@@ -47,13 +47,14 @@ All three artisan accounts can be used to try the profile review states.
 
 ## Try the main flows
 
-1. Open **Discover** and choose Madhubani, Warli, Pattachitra or Bidri.
+1. Open **Discover**, search or filter the expanded art-form catalogue, then open a tradition.
 2. Open **Shop**, filter by art form or price, and add an artwork to the cart.
 3. Sign in as `learner@kalasetu.in`, then pay from the cart. The order is marked paid by the mock checkout.
 4. Open **Learn**, enroll in a course, and visit **My learning** to watch lessons and mark progress.
 5. Visit **Materials** or buy a recommended course and kit bundle for the 10% discount.
 6. Sign in as an artisan to manage listings, courses, kits, orders and earnings. New artisan signups remain pending until an admin approves them.
 7. Sign in as admin to review pending artisan applications and see all orders.
+8. Discover includes 20 seeded traditions with name and state search, a schematic region map and a Load more button. Admins can edit, publish, unpublish, upload art-form images/videos, or review artisan suggestions at **Admin → Art forms**. Artisans can submit suggestions from their portal.
 
 ## Project layout
 
@@ -74,7 +75,8 @@ All endpoints are prefixed with `/api`. Protected routes expect `Authorization: 
 - `POST /auth/register` — buyer or artisan signup; admin signup is disabled.
 - `POST /auth/login`
 - `GET /me`
-- `GET /art-forms`, `GET /art-forms/:slug`
+- `GET /art-forms`, `GET /art-forms/:slug` — only published art forms are public.
+- `POST /art-form-suggestions` — artisan submits a tradition for admin review.
 - `GET /products?artForm=madhubani&minPrice=500&maxPrice=3000`
 - `GET /products/:id`, `POST /products`, `PUT /products/:id`
 - `GET /artisans/:id`
@@ -104,6 +106,10 @@ All endpoints are prefixed with `/api`. Protected routes expect `Authorization: 
 - `GET /admin/artisans/pending`
 - `POST /admin/artisans/:id/approve` — approve with `{ "approved": true }`; reject with `{ "approved": false, "rejectionReason": "..." }`.
 - `GET /admin/orders`
+- `GET /admin/art-forms`, `POST /admin/art-forms`, `PUT /admin/art-forms/:id`, `DELETE /admin/art-forms/:id`
+- `GET /admin/art-form-suggestions`, `POST /admin/art-form-suggestions/:id/review`
+
+Admin art-form uploads accept JPG/PNG/WebP images and MP4/WebM video files (up to 100 MB each). A linked art form cannot be deleted; set it to Draft to hide it from public pages. GI status is marked unverified until checked against the official registry. See [`ART_FORM_SOURCES.md`](ART_FORM_SOURCES.md) and [`IMAGE_CREDITS.md`](IMAGE_CREDITS.md) for editorial notes and local image licenses.
 
 ## Artisan profile review
 
@@ -117,4 +123,5 @@ New artisan signups begin with an editable profile that has not yet been submitt
 - The Hindi toggle translates navigation and a few key labels; most informational content remains English.
 - Seed videos use a demonstration YouTube embed URL. Art-form and sample product images are stored in `server/uploads/seed/`; their sources and licenses are listed in [`IMAGE_CREDITS.md`](IMAGE_CREDITS.md) and linked from the site footer.
 - Approved artisans can upload JPG, PNG or WebP product images up to 5 MB. New files are stored in `server/uploads/products/` and saved as local `/uploads/products/...` paths.
+- On Windows, stop a running API process before regenerating Prisma Client if it holds the generated query-engine DLL. If generation reports `EPERM` while replacing `query_engine-windows.dll.node`, close the app's terminals and retry `npm run db:generate`.
 - The Prisma data model is written to make a future PostgreSQL provider change straightforward; update the datasource and connection string when moving databases.

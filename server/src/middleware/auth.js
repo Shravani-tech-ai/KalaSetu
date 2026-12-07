@@ -14,7 +14,7 @@ function requireAuth(req, res, next) {
   }
 }
 
-function allowRoles(...roles) {
+function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
       return res.status(403).json({ error: 'You do not have permission to do that.' });
@@ -23,4 +23,6 @@ function allowRoles(...roles) {
   };
 }
 
-module.exports = { requireAuth, allowRoles };
+// Keep the previous name available while routes are migrated gradually.
+const allowRoles = requireRole;
+module.exports = { requireAuth, requireRole, allowRoles };

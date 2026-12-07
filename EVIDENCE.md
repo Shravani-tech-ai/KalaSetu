@@ -185,3 +185,73 @@ Chronological record of the KalaSetu MVP planning, implementation, debugging, an
   * `client/src/styles.css` — added responsive video frame and section styling.
   * `EVIDENCE.md` — appended this implementation record.
 * **Verification / Outcome:** Client production build passed. Videos render only while the Story & process tab is active, so revisiting the tab reloads the autoplay request; playback starts muted to satisfy common browser autoplay rules.
+
+---
+### [2026-12-07 12:42] — [SDLC Stage: Architecture]
+* **Task / Goal:** Plan Part 1 role separation for buyer, artisan and admin experiences before implementation.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `Start with Part 1. Before coding, give me a short plan of the route structure and the schema changes.`
+* **Actions Taken & Files Modified:**
+  * No application code changed — reviewed the current React routes, role middleware, orders routes and Prisma ownership relations.
+  * `EVIDENCE.md` — appended this planning record.
+* **Verification / Outcome:** Plan prepared; Part 1 implementation has not started. Existing role values and ownership relations support the work, so no Part 1 Prisma migration is currently planned.
+
+---
+### [2026-12-07 12:49] — [SDLC Stage: Implementation]
+* **Task / Goal:** Implement Part 1 role separation for public buyers, artisans and admins, including backend purchase and ownership safeguards.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx` — added dedicated role-protected portal routes and sidebars, role-based login redirects, a preview banner, buyer-only cart/orders pages, role-aware purchase buttons and clear placeholders for later admin/student tools.
+  * `client/src/styles.css` — added responsive portal navigation and preview banner styling.
+  * `server/src/middleware/auth.js` — exposed reusable `requireRole()` middleware while preserving `allowRoles()` compatibility.
+  * `server/src/routes/orders.js` — restricted order reads to buyers and blocked artisans from purchasing their own products, courses, kits or bundles.
+  * `server/src/routes/catalog.js` — added owner-checked product deletion and protected products with order history.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Client production build passed. `node --check` passed for the modified server route and auth files. No Prisma schema changes or migration are required.
+
+---
+### [2026-12-07 13:35] — [SDLC Stage: Implementation]
+* **Task / Goal:** Implement Part 2 artisan course management, lesson videos, publishing, and learner progress and reporting.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx` — replaced the fixed lesson-title form with a two-step course builder, lesson upload/preview/reorder controls, course status actions, per-course student reporting and CSV export, free previews, and resume/progress behavior in My Learning.
+  * `client/src/styles.css` — styled course management cards, lesson builder, video previews and student tables responsively.
+  * `server/prisma/schema.prisma` — added course metadata/status, lesson metadata, and enrollment access/completion fields while preserving existing lesson `position` and progress relations.
+  * `server/prisma/migrations/20261207074254_artisan_course_builder/migration.sql` — migrated course, lesson and enrollment columns.
+  * `server/prisma/migrations/20261207075219_course_resume/migration.sql` — added the last lesson resume pointer.
+  * `server/prisma/migrations/20261207075500_publish_existing_courses/migration.sql` — kept the existing course catalogue published after migration.
+  * `server/prisma/seed.js` — kept sample courses published and populated new course and lesson fields.
+  * `server/src/middleware/courseVideoUpload.js` — added MP4 validation and local upload handling with a 100 MB limit under `/uploads/videos`.
+  * `server/src/routes/seller.js` — added owner-scoped course and lesson CRUD, video and thumbnail uploads, reorder, publish/archive, student statistics and kit linking.
+  * `server/src/routes/catalog.js` — exposed only published courses and kept non-preview lesson video URLs out of public responses.
+  * `server/src/routes/orders.js` — recorded lesson access/completion, updated enrollment progress and last-active state.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Vite production build passed; modified server and seed files passed `node --check`; Prisma schema validation and migration status passed; seed completed with demo credentials. Prisma generation reported a Windows `EPERM` while renaming the query-engine DLL, so rerun `npm run db:generate` after closing any app/process that may hold that generated file.
+
+---
+### [2026-12-07 14:00] — [SDLC Stage: Implementation]
+* **Task / Goal:** Scale KalaSetu's art-form catalogue with admin management, artisan suggestions, searchable discovery and locally credited images.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `server/prisma/schema.prisma`, `server/prisma/migrations/20261207081756_init/migration.sql` — added publication and editorial fields to art forms plus artisan suggestions.
+  * `server/prisma/seed.js` — expanded the seed to 20 traditions and recorded conservative GI status notes.
+  * `server/src/routes/admin.js`, `server/src/routes/catalog.js`, `server/src/routes/seller.js`, `server/src/middleware/artFormUpload.js` — added art-form CRUD, local media uploads, draft visibility rules and artisan suggestion review.
+  * `client/src/App.jsx`, `client/src/styles.css` — added admin editing/review tools, artisan suggestions, search/filter/load-more discovery, a schematic India map, and dynamic art-form story media.
+  * `server/uploads/seed/*.jpg` — added 14 locally stored Wikimedia Commons images; two forms retain the illustrated fallback pending a reusable source.
+  * `IMAGE_CREDITS.md`, `ART_FORM_SOURCES.md`, `README.md` — recorded image attribution, cultural references, API usage and setup notes.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Client production build, server syntax checks, migration status and repeatable seed passed. Local API returned 20 public forms; admin login/list endpoints passed; create/edit/publish/delete and public draft hiding passed. `npm run db:generate` still reports Windows `EPERM` replacing `query_engine-windows.dll.node`, despite the generated client containing the new fields; stop the existing API/app process and retry generation before a clean local restart.
+
+---
+### [2026-12-07 15:12] — [SDLC Stage: Architecture]
+* **Task / Goal:** Recommend a safe, dependency-aware order for Part 4 improvements before implementation approval.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * Reviewed the Part 4 backlog and the current marketplace, checkout, course and artisan data flows.
+  * No application code changed.
+  * `EVIDENCE.md` — appended this planning record.
+* **Verification / Outcome:** Proposed an implementation order beginning with automated security/ownership tests; awaiting approval before starting any Part 4 feature.

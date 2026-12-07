@@ -5,29 +5,34 @@ const { text, positiveNumber } = require('../lib/validation');
 const { uploadProductImage, validateProductImage, removeProductImage } = require('../middleware/productUpload');
 
 const router = express.Router();
+// Keep paid lesson video URLs out of public catalog responses. Enrolled
+// learners receive all lesson links from the protected /learning endpoint.
+function protectLessonVideos(course) {
+  return { ...course, lessons: (course.lessons || []).map((lesson) => lesson.isFreePreview ? lesson : { ...lesson, videoUrl: '' }) };
+}
 
 router.get('/art-forms', async (_req, res, next) => {
   try {
-    const rows = await prisma.artForm.findMany({ orderBy: { name: 'asc' } });
+    const rows = await prisma.artForm.findMany({ where: { status: 'PUBLISHED' }, orderBy: { name: 'asc' } });
     return res.json(rows.map((form) => ({ ...form, galleryPaths: form.galleryPaths.split(',').filter(Boolean) })));
   } catch (error) { return next(error); }
 });
 
 router.get('/art-forms/:slug', async (req, res, next) => {
   try {
-    const form = await prisma.artForm.findUnique({ where: { slug: req.params.slug }, include: {
+    const form = await prisma.artForm.findFirst({ where: { slug: req.params.slug, status: 'PUBLISHED' }, include: {
       products: { include: { artisan: { include: { user: { select: { name: true } } } } } },
-      courses: { include: { artisan: { include: { user: { select: { name: true } } } }, lessons: { orderBy: { position: 'asc' } } } },
+      courses: { where: { status: 'PUBLISHED', artisan: { status: 'APPROVED' } }, include: { artisan: { include: { user: { select: { name: true } } } }, lessons: { orderBy: { position: 'asc' } } } },
       kits: true,
     } });
     if (!form) return res.status(404).json({ error: 'Art form not found.' });
-    return res.json({ ...form, galleryPaths: form.galleryPaths.split(',').filter(Boolean) });
+    return res.json({ ...form, courses: form.courses.map(protectLessonVideos), galleryPaths: form.galleryPaths.split(',').filter(Boolean) });
   } catch (error) { return next(error); }
 });
 
 router.get('/products', async (req, res, next) => {
   try {
-    const where = { artisan: { status: 'APPROVED' } };
+    const where = { artisan: { status: 'APPROVED' }, artForm: { status: 'PUBLISHED' } };
     if (req.query.artForm) where.artForm = { slug: text(req.query.artForm, 60) };
     const min = req.query.minPrice === undefined ? null : Number(req.query.minPrice);
     const max = req.query.maxPrice === undefined ? null : Number(req.query.maxPrice);
@@ -37,10 +42,23 @@ router.get('/products', async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+// Suggestions are private until reviewed; an artisan can submit an idea once.
+router.post('/art-form-suggestions', requireAuth, allowRoles('ARTISAN'), async (req, res, next) => {
+  try {
+    const profile = await prisma.artisanProfile.findUnique({ where: { userId: req.user.id } });
+    if (!profile) return res.status(403).json({ error: 'Complete your artisan profile before suggesting an art form.' });
+    const name = text(req.body.name, 100); const stateRegion = text(req.body.stateRegion, 160);
+    const description = text(req.body.description, 1200); const rationale = text(req.body.rationale, 1200);
+    if (name.length < 3 || stateRegion.length < 2 || description.length < 20 || rationale.length < 10) return res.status(400).json({ error: 'Add the art form name, region, a 20-character description and why it should be included.' });
+    const suggestion = await prisma.artFormSuggestion.create({ data: { userId: req.user.id, name, stateRegion, description, rationale } });
+    return res.status(201).json(suggestion);
+  } catch (error) { return next(error); }
+});
+
 router.get('/products/:id', async (req, res, next) => {
   try {
     const product = await prisma.product.findUnique({ where: { id: Number(req.params.id) }, include: { artForm: true, artisan: true, reviews: { include: { user: { select: { name: true } } } } } });
-    if (!product || product.artisan.status !== 'APPROVED') return res.status(404).json({ error: 'Product not found.' });
+    if (!product || product.artisan.status !== 'APPROVED' || product.artForm.status !== 'PUBLISHED') return res.status(404).json({ error: 'Product not found.' });
     return res.json(product);
   } catch (error) { return next(error); }
 });
@@ -94,30 +112,41 @@ router.put('/products/:id', requireAuth, allowRoles('ARTISAN'), loadApprovedArti
   } catch (error) { await removeProductImage(req.file); return next(error); }
 });
 
+// Ownership is checked before removing a listing; products referenced by paid
+// orders stay in the catalogue so order history and receipts remain intact.
+router.delete('/products/:id', requireAuth, allowRoles('ARTISAN'), loadApprovedArtisan, loadOwnedProduct, async (req, res, next) => {
+  try {
+    const hasOrders = await prisma.orderItem.count({ where: { productId: req.ownedProduct.id } });
+    if (hasOrders) return res.status(409).json({ error: 'This product has order history and cannot be deleted.' });
+    await prisma.product.delete({ where: { id: req.ownedProduct.id } });
+    return res.status(204).end();
+  } catch (error) { return next(error); }
+});
+
 router.get('/artisans/:id', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const profile = await prisma.artisanProfile.findFirst({ where: { OR: [{ id: Number.isInteger(id) ? id : -1 }, { user: { email: req.params.id } }], status: 'APPROVED' }, include: { user: { select: { name: true } }, products: { include: { artForm: true, artisan: true } }, courses: { include: { artForm: true, artisan: true, lessons: { orderBy: { position: 'asc' } } } }, kits: { include: { artForm: true, artisan: true } } } });
+    const profile = await prisma.artisanProfile.findFirst({ where: { OR: [{ id: Number.isInteger(id) ? id : -1 }, { user: { email: req.params.id } }], status: 'APPROVED' }, include: { user: { select: { name: true } }, products: { include: { artForm: true, artisan: true } }, courses: { where: { status: 'PUBLISHED' }, include: { artForm: true, artisan: true, lessons: { orderBy: { position: 'asc' } } } }, kits: { include: { artForm: true, artisan: true } } } });
     if (!profile) return res.status(404).json({ error: 'Artisan not found.' });
-    return res.json(profile);
+    return res.json({ ...profile, courses: profile.courses.map(protectLessonVideos) });
   } catch (error) { return next(error); }
 });
 
 router.get('/kits', async (_req, res, next) => {
-  try { return res.json(await prisma.kit.findMany({ where: { artisan: { status: 'APPROVED' } }, include: { artForm: true, artisan: true, courseKits: { include: { course: true } } }, orderBy: { id: 'asc' } })); }
+  try { return res.json(await prisma.kit.findMany({ where: { artisan: { status: 'APPROVED' }, artForm: { status: 'PUBLISHED' } }, include: { artForm: true, artisan: true, courseKits: { include: { course: true } } }, orderBy: { id: 'asc' } })); }
   catch (error) { return next(error); }
 });
 
 router.get('/courses', async (_req, res, next) => {
-  try { return res.json(await prisma.course.findMany({ where: { artisan: { status: 'APPROVED' } }, include: { artForm: true, artisan: true, lessons: { orderBy: { position: 'asc' } }, courseKits: { include: { kit: true } } }, orderBy: { id: 'asc' } })); }
+  try { const courses = await prisma.course.findMany({ where: { status: 'PUBLISHED', artisan: { status: 'APPROVED' }, artForm: { status: 'PUBLISHED' } }, include: { artForm: true, artisan: true, lessons: { orderBy: { position: 'asc' } }, courseKits: { include: { kit: true } } }, orderBy: { id: 'asc' } }); return res.json(courses.map(protectLessonVideos)); }
   catch (error) { return next(error); }
 });
 
 router.get('/courses/:id', async (req, res, next) => {
   try {
     const course = await prisma.course.findUnique({ where: { id: Number(req.params.id) }, include: { artForm: true, artisan: true, lessons: { orderBy: { position: 'asc' } }, courseKits: { include: { kit: true } } } });
-    if (!course || course.artisan.status !== 'APPROVED') return res.status(404).json({ error: 'Course not found.' });
-    return res.json(course);
+    if (!course || course.artisan.status !== 'APPROVED' || course.status !== 'PUBLISHED' || course.artForm.status !== 'PUBLISHED') return res.status(404).json({ error: 'Course not found.' });
+    return res.json(protectLessonVideos(course));
   } catch (error) { return next(error); }
 });
 
