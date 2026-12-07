@@ -9,3 +9,4 @@ server/uploads/*
 server/uploads/seed/*
 !server/uploads/seed/*.jpg
 catalog.json
+.sf/orgs/00Dbm00000ttY1VEAU/metadata-catalog/catalog.json
