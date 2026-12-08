@@ -1,5 +1,7 @@
 generator client {
   provider = "prisma-client-js"
+  // Keep local generated files out of the shared node_modules engine directory.
+  output   = "../generated/prisma-kalasetu"
 }
 
 datasource db {
@@ -15,6 +17,7 @@ enum Role {
 
 enum OrderStatus {
   PLACED
+  PACKED
   SHIPPED
   DELIVERED
 }
@@ -65,6 +68,7 @@ model ArtisanProfile {
   products        Product[]
   courses         Course[]
   kits            Kit[]
+  payouts         PayoutRequest[]
 }
 
 model ArtForm {
@@ -99,6 +103,8 @@ model ArtFormSuggestion {
   stateRegion String
   description String
   rationale   String
+  referenceUrl String?
+  imagePath   String?
   status      String   @default("PENDING")
   createdAt   DateTime @default(now())
   reviewedAt  DateTime?
@@ -113,6 +119,11 @@ model Product {
   description String
   price       Float
   stock       Int            @default(1)
+  // ACTIVE products appear in the public shop; DRAFT products stay private.
+  status      String         @default("ACTIVE")
+  materials   String         @default("")
+  dimensions  String         @default("")
+  timeToMake  String         @default("")
   imagePaths  String
   createdAt   DateTime       @default(now())
   artisan     ArtisanProfile @relation(fields: [artisanId], references: [id])
@@ -217,15 +228,41 @@ model CourseKit {
 }
 
 model Order {
-  id            Int           @id @default(autoincrement())
-  userId        Int
-  status        OrderStatus   @default(PLACED)
-  paymentStatus PaymentStatus @default(PENDING)
-  total         Float
-  createdAt     DateTime      @default(now())
-  paidAt        DateTime?
-  user          User          @relation(fields: [userId], references: [id])
-  items         OrderItem[]
+  id                 Int                 @id @default(autoincrement())
+  userId             Int
+  status             OrderStatus         @default(PLACED)
+  paymentStatus      PaymentStatus       @default(PENDING)
+  total              Float
+  createdAt          DateTime            @default(now())
+  paidAt             DateTime?
+  shippingName       String?
+  shippingPhone      String?
+  shippingAddress    String?
+  shippingCity       String?
+  shippingState      String?
+  shippingPostalCode String?
+  trackingNote       String?
+  user               User                @relation(fields: [userId], references: [id])
+  items              OrderItem[]
+  statusEvents       OrderStatusEvent[]
+}
+
+model OrderStatusEvent {
+  id        Int         @id @default(autoincrement())
+  orderId   Int
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model PayoutRequest {
+  id          Int            @id @default(autoincrement())
+  artisanId   Int
+  amount      Float
+  status      String         @default("REQUESTED")
+  createdAt   DateTime       @default(now())
+  artisan     ArtisanProfile @relation(fields: [artisanId], references: [id], onDelete: Cascade)
 }
 
 // Item IDs point to one catalog type; nullable relations keep this Prisma-friendly.

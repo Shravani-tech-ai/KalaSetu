@@ -20,7 +20,7 @@ const uploader = multer({
       done(null, `${crypto.randomUUID()}${kind.extension}`);
     },
   }),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 5 },
   fileFilter: (_req, file, done) => {
     if (!fileTypes[file.mimetype]) return done(new Error('Choose a JPG, PNG or WebP image.'));
     return done(null, true);
@@ -34,6 +34,15 @@ function uploadProductImage(req, res, next) {
     const message = error.code === 'LIMIT_FILE_SIZE'
       ? 'Image must be 5 MB or smaller.'
       : error.message || 'The image could not be uploaded.';
+    return res.status(400).json({ error: message });
+  });
+}
+
+// The product editor can upload a small gallery of up to five images.
+function uploadProductImages(req, res, next) {
+  uploader.array('images', 5)(req, res, (error) => {
+    if (!error) return next();
+    const message = error.code === 'LIMIT_FILE_SIZE' ? 'Each image must be 5 MB or smaller.' : error.message || 'The images could not be uploaded.';
     return res.status(400).json({ error: message });
   });
 }
@@ -60,6 +69,27 @@ async function validateProductImage(req, res, next) {
   }
 }
 
+async function validateProductImages(req, res, next) {
+  const files = req.files || [];
+  try {
+    for (const file of files) {
+      const handle = await fs.promises.open(file.path, 'r');
+      const bytes = Buffer.alloc(12);
+      await handle.read(bytes, 0, bytes.length, 0);
+      await handle.close();
+      if (!fileTypes[file.mimetype].matches(bytes)) {
+        await Promise.all(files.map(removeProductImage));
+        return res.status(400).json({ error: 'One of those files is not a valid JPG, PNG or WebP image.' });
+      }
+      file.localPath = `/uploads/products/${file.filename}`;
+    }
+    return next();
+  } catch (error) {
+    await Promise.all(files.map(removeProductImage));
+    return next(error);
+  }
+}
+
 async function removeProductImage(file) {
   if (!file?.path) return;
   try { await fs.promises.unlink(file.path); } catch (error) {
@@ -67,4 +97,4 @@ async function removeProductImage(file) {
   }
 }
 
-module.exports = { uploadProductImage, validateProductImage, removeProductImage };
+module.exports = { uploadProductImage, validateProductImage, uploadProductImages, validateProductImages, removeProductImage };

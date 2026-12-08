@@ -125,3 +125,23 @@ New artisan signups begin with an editable profile that has not yet been submitt
 - Approved artisans can upload JPG, PNG or WebP product images up to 5 MB. New files are stored in `server/uploads/products/` and saved as local `/uploads/products/...` paths.
 - On Windows, stop a running API process before regenerating Prisma Client if it holds the generated query-engine DLL. If generation reports `EPERM` while replacing `query_engine-windows.dll.node`, close the app's terminals and retry `npm run db:generate`.
 - The Prisma data model is written to make a future PostgreSQL provider change straightforward; update the datasource and connection string when moving databases.
+
+## Language and demo behavior
+
+Use the language button in the top navigation to switch between English and Hindi. The choice is saved in this browser and updates the document language; navigation, portal sidebars and selected page labels are translated. The cultural stories and course content remain in English for this MVP.
+
+The checkout is a local mock: it creates paid demo orders immediately. No money is collected. Artisan earnings show the configured commission deduction (10% by default); payout requests in the artisan portal are records for demonstration and do not transfer funds.
+
+### Additional artisan routes
+
+All routes below require an approved artisan account unless noted. Upload endpoints accept multipart form data and store files under `server/uploads/`.
+
+- `GET /artisan/profile`, `PUT /artisan/profile`, `POST /artisan/profile/photo` — view/update profile and upload a profile image.
+- `GET /artisan/students`, `GET /artisan/earnings`, `POST /artisan/payouts` — learners, earnings summary and demo payout request.
+- `GET /artisan/orders`, `GET /artisan/orders/:id`, `PATCH /artisan/orders/:id/fulfillment` — seller orders and shipment updates.
+- `GET /artisan/art-form-suggestions`, `POST /artisan/art-form-suggestions` — manage suggestions for traditions not in the catalogue.
+- `POST /artisan/courses`, `PUT /artisan/courses/:id`, `DELETE /artisan/courses/:id` — create and manage courses. Lesson, lesson-video, thumbnail, publish, reorder and kit-link routes are scoped below `/artisan/courses/:courseId`.
+- `POST /artisan/kits`, `PUT /artisan/kits/:id`, `DELETE /artisan/kits/:id` — manage materials kits.
+- `POST /products`, `PUT /products/:id`, `DELETE /products/:id`, `POST /products/:id/image` — product management and image upload.
+
+For a physical product or kit checkout, send a `shippingAddress` with `name`, `phone`, `address`, `city`, `state` and `postalCode`. Course-only checkout does not require a shipping address. See `server/src/routes/` for the complete route definitions.

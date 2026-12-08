@@ -2,6 +2,7 @@ node_modules/
 client/dist/
 server/prisma/dev.db
 server/prisma/dev.db-journal
+server/generated/
 server/.env
 server/uploads/*
 !server/uploads/.gitkeep

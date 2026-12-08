@@ -19,6 +19,19 @@ async function checkout(req, res, next) {
   try {
     const items = Array.isArray(req.body.items) ? req.body.items : [];
     if (!items.length || items.length > 30) return res.status(400).json({ error: 'Your cart must contain between 1 and 30 items.' });
+    const needsDelivery = items.some((item) => ['PRODUCT', 'KIT', 'BUNDLE'].includes(item.type));
+    const shipping = req.body.shippingAddress || {};
+    const delivery = {
+      shippingName: String(shipping.name || '').trim().slice(0, 100),
+      shippingPhone: String(shipping.phone || '').trim().slice(0, 30),
+      shippingAddress: String(shipping.address || '').trim().slice(0, 300),
+      shippingCity: String(shipping.city || '').trim().slice(0, 100),
+      shippingState: String(shipping.state || '').trim().slice(0, 100),
+      shippingPostalCode: String(shipping.postalCode || '').trim().slice(0, 20),
+    };
+    if (needsDelivery && (delivery.shippingName.length < 2 || delivery.shippingPhone.replace(/\D/g, '').length < 10 || delivery.shippingAddress.length < 5 || delivery.shippingCity.length < 2 || delivery.shippingState.length < 2 || delivery.shippingPostalCode.length < 5)) {
+      return res.status(400).json({ error: 'Add a valid name, phone, street address, city, state and postal code for delivery.' });
+    }
     const result = await prisma.$transaction(async (tx) => {
       const lines = [];
       for (const raw of items) {
@@ -26,7 +39,7 @@ async function checkout(req, res, next) {
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) throw new Error('Each item quantity must be between 1 and 20.');
         if (raw.type === 'PRODUCT') {
           const row = await tx.product.findUnique({ where: { id: Number(raw.id) }, include: { artisan: true } });
-          if (!row || row.artisan.status !== 'APPROVED') throw new Error('A product in your cart is no longer available.');
+          if (!row || row.status !== 'ACTIVE' || row.artisan.status !== 'APPROVED') throw new Error('A product in your cart is no longer available.');
           rejectSelfPurchase(row.artisan, req.user.id);
           if (row.stock < quantity) throw new Error(`${row.title} does not have enough stock.`);
           lines.push({ type: 'PRODUCT', productId: row.id, title: row.title, price: row.price, quantity, artisan: row.artisan, stock: row.stock });
@@ -61,7 +74,8 @@ async function checkout(req, res, next) {
       }
 
       const total = roundMoney(lines.reduce((sum, line) => sum + line.price * line.quantity, 0));
-      const order = await tx.order.create({ data: { userId: req.user.id, status: 'PLACED', paymentStatus: 'PENDING', total } });
+      const order = await tx.order.create({ data: { userId: req.user.id, status: 'PLACED', paymentStatus: 'PENDING', total, ...(needsDelivery ? delivery : {}) } });
+      await tx.orderStatusEvent.create({ data: { orderId: order.id, status: 'PLACED', note: 'Order placed' } });
       for (const line of lines) {
         const rate = line.artisan.commission;
         await tx.orderItem.create({ data: {

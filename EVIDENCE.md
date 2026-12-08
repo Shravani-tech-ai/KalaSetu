@@ -255,3 +255,112 @@ Chronological record of the KalaSetu MVP planning, implementation, debugging, an
   * No application code changed.
   * `EVIDENCE.md` — appended this planning record.
 * **Verification / Outcome:** Proposed an implementation order beginning with automated security/ownership tests; awaiting approval before starting any Part 4 feature.
+
+---
+### [2026-12-07 17:02] — [SDLC Stage: Implementation]
+* **Task / Goal:** Separate Artisan Portal navigation into route-specific pages and fix active-link, mobile-menu and status-banner behavior.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `Start with step 1, and first give me a short plan of the component and route structure.`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx` — added nested artisan routes for list/new/edit/detail paths, route-local not-found handling, `NavLink` active states, a shared portal header/sidebar, responsive drawer, and approval banners.
+  * `client/src/pages/ArtisanPortalPages.jsx` — added separate lazy-loaded page shells with their own titles and copy for each artisan route.
+  * `client/src/styles.css` — added the shared portal header, mobile drawer, status banner and loading styles while preserving the existing palette.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** `npm run build --workspace client` passed and emitted a separate `ArtisanPortalPages` chunk. Authenticated desktop/mobile navigation still needs a manual check in the browser; credentials were not entered through UI automation. No database migration is needed.
+
+---
+### [2026-12-07 19:02] — [SDLC Stage: Implementation]
+* **Task / Goal:** Build the Artisan Portal dashboard overview and editable public artisan profile with a secure profile-photo upload.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/pages/ArtisanPortalPages.jsx` — replaced Dashboard and My Profile placeholders with studio summary cards, order/enrollment recents, onboarding and to-do steps, profile editing, photo preview/removal, and public profile preview.
+  * `client/src/App.jsx` — refreshes the portal approval banner when navigating between artisan pages.
+  * `client/src/styles.css` — added responsive dashboard, profile form and photo-preview styles.
+  * `server/src/routes/seller.js` — returns learner names with artisan enrollments and adds an ownership-checked profile photo endpoint while preserving read-only review rules.
+  * `server/src/middleware/profilePhotoUpload.js` — validates profile photos as JPG/PNG, max 2 MB, including file signatures.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** `npm run build --workspace client` passed. `node --check` passed for the changed seller route and photo upload middleware. No database schema change or migration is required. Browser flow and upload behavior still need manual verification with an artisan account.
+
+---
+### [2026-12-07 19:13] — [SDLC Stage: Implementation]
+* **Task / Goal:** Build the Artisan Portal product catalogue, dedicated create/edit pages, visibility controls and product galleries.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/pages/ArtisanPortalPages.jsx` — built searchable/filterable product cards, stock/status display, hide/show/delete actions, and dedicated add/edit forms with up to five image previews and product details.
+  * `client/src/App.jsx` — added product image gallery and materials, dimensions and making-time details to product pages.
+  * `client/src/styles.css` — added responsive catalogue, gallery and product form styles.
+  * `server/prisma/schema.prisma` and `server/prisma/migrations/20261207135000_product_listing_fields/migration.sql` — added additive product visibility and materials/dimensions/time-to-make columns.
+  * `server/src/routes/catalog.js` — added multiple image upload handling, product visibility changes, expanded product data validation and public filtering; existing artisan ownership checks remain in place.
+  * `server/src/middleware/productUpload.js` — added validation for up to five product images per listing.
+  * `server/src/routes/orders.js` — prevents checkout for hidden products.
+  * `server/src/lib/prisma.js`, `server/prisma/seed.js`, `server/prisma/schema.prisma` — direct generated Prisma Client output to the server-local generated folder after Windows blocked replacing the shared query-engine file.
+  * `.gitignore` — excludes generated Prisma Client files.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Prisma Client generation succeeded; migration `20261207135000_product_listing_fields` applied and `prisma migrate status` reported the schema up to date. Client production build and Node syntax checks passed. Catalogue, uploads, and ownership flows still need manual verification with an approved artisan account.
+
+---
+### [2026-12-07 19:28] — [SDLC Stage: Implementation]
+* **Task / Goal:** Build the Artisan Portal Orders and Earnings pages with fulfilment tracking and mock payout requests.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/pages/ArtisanPortalPages.jsx` — built order filters and detail pages with buyer/item summaries, status timeline and shipping updates; added earnings cards, SVG monthly chart, transaction filters and payout history/request form.
+  * `client/src/App.jsx` — added delivery address inputs to physical-item checkout so artisans can see fulfilment details after payment.
+  * `client/src/styles.css` — added responsive order, timeline, payout and earnings chart styles.
+  * `server/prisma/schema.prisma` and `server/prisma/migrations/20261207140000_artisan_orders_earnings/migration.sql` — added the PACKED status, delivery fields, order status events and payout requests.
+  * `server/src/routes/orders.js` — validates and saves delivery addresses and records the initial order event.
+  * `server/src/routes/seller.js` — added artisan-owned order list/detail and status APIs, earnings calculations and mock payout requests.
+  * `server/src/lib/prisma.js`, `server/prisma/seed.js`, `server/prisma/schema.prisma` — use the regenerated Prisma Client output folder needed after Windows locked the previous generated engine.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Prisma Client generation succeeded; migration status reports the schema up to date; SQLite count queries for order events and payout records succeeded; server syntax checks and client production build passed. End-to-end checkout and artisan order/payout workflows still need manual verification.
+
+---
+### [2026-12-07 19:34] — [SDLC Stage: Implementation]
+* **Task / Goal:** Build the Artisan Portal kits manager and cross-course learner progress page.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/pages/ArtisanPortalPages.jsx` — replaced My Kits and Students placeholders with kit cards, course-linked kit editor, image preview, delete handling, student filters, progress summaries and completion details.
+  * `client/src/styles.css` — added responsive styles for kit course selection and learner progress tables.
+  * `server/src/routes/seller.js` — includes kit course links in the artisan dashboard; adds owned-kit create/edit/delete APIs with image validation and course ownership checks; adds a cross-course learner progress endpoint.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Client production build and server syntax check passed. Prisma queries for kit/course links and learner progress succeeded against the local SQLite database. No schema change or migration was needed. The interactive artisan flows still need manual verification.
+
+---
+### [2026-12-07 19:53] — [SDLC Stage: Implementation]
+* **Task / Goal:** Build the Artisan Portal course catalogue and lesson builder, per-course learner page, and art form suggestion workflow.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/pages/ArtisanPortalPages.jsx` — built course status/catalogue actions, dedicated create/edit course builder with lessons, video URLs/uploads, reorder, kit linking and publish checks; added per-course student search/export and suggestion form/history with optional image/link.
+  * `client/src/styles.css` — added course catalogue, builder tabs, and suggestion-history styles.
+  * `server/src/routes/seller.js` — includes linked kits in artisan course data and returns the signed-in artisan’s own art form suggestions.
+  * `server/src/routes/catalog.js` — accepts validated optional suggestion reference URLs and images while preserving signed-in artisan checks.
+  * `server/prisma/schema.prisma` and `server/prisma/migrations/20261207141835_suggestion_media/migration.sql` — added optional reference URL and image fields to art form suggestions.
+  * `server/src/lib/prisma.js`, `server/prisma/seed.js`, `server/prisma/schema.prisma` — updated to the regenerated Prisma Client output folder after Windows locked the previous generated engine.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** Prisma Client generation succeeded, the suggestion media migration applied, and Prisma reports the local schema up to date. Client production build and server syntax checks passed; local Prisma queries for suggestions and courses succeeded. End-to-end artisan course publishing and suggestion review still need manual verification.
+
+---
+### [2026-12-07 19:54] — [SDLC Stage: Implementation]
+* **Task / Goal:** Show artisan-provided reference materials on the admin art form suggestion review cards.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `Complete Step 6 suggestion review support.`
+* **Actions Taken & Files Modified:**
+  * `client/src/App.jsx` — displays the optional reference link and uploaded image with pending art form suggestions.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** `npm run build --workspace client` passed. Manual admin review still needs a check in the browser.
+
+---
+### [2026-12-07 20:02] — [SDLC Stage: Implementation]
+* **Task / Goal:** Complete Step 7 with a consistent Hindi toggle, updated local setup and API documentation, and project polish.
+* **Model & Reasoning Effort:** GPT-6; [FILL IN] reasoning effort
+* **Key Prompt / Instruction:** `next`
+* **Actions Taken & Files Modified:**
+  * `client/src/i18n/labels.js` — added English and Hindi labels for portal navigation, key pages, and language toggle accessibility.
+  * `client/src/App.jsx` — shared the selected language across the app, persisted it, updated the document language, and localized portal navigation plus key public page labels.
+  * `README.md` — documented language behavior, mock earnings/payout behavior, artisan routes, and checkout address fields.
+  * `EVIDENCE.md` — appended this implementation record.
+* **Verification / Outcome:** `npm run build --workspace client` passed. Manual browser checks of the Hindi toggle and documented artisan workflows remain to be done.
